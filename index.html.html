@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLASE II - CIA INT 112 | Control de Almacén de Vestuario</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js para generación real de códigos QR -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            olive: {
+              DEFAULT: '#1E3A2F',
+              dark: '#142920',
+              light: '#2A4E40'
+            },
+            slatebrand: '#1E293B'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* =========================================================
+       MODOS DE VISUALIZACIÓN (AUTO / PC / TABLET / MÓVIL)
+       ========================================================= */
+    /* Modo Móvil: limita ancho, convierte tablas en tarjetas y agranda botones táctiles */
+    body.layout-mobile #app-main {
+      max-width: 480px !important;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 0.75rem !important;
+      padding-right: 0.75rem !important;
+    }
+    body.layout-mobile .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    body.layout-mobile .two-col-grid {
+      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+    }
+    body.layout-mobile .desktop-table-wrap {
+      display: none !important;
+    }
+    body.layout-mobile .mobile-cards-wrap {
+      display: flex !important;
+    }
+    body.layout-mobile .touch-btn {
+      padding-top: 0.9rem !important;
+      padding-bottom: 0.9rem !important;
+      font-size: 0.9rem !important;
+    }
+
+    /* Modo Tablet / iPad */
+    body.layout-tablet #app-main {
+      max-width: 960px !important;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    body.layout-tablet .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    body.layout-tablet .two-col-grid {
+      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+    }
+    body.layout-tablet .desktop-table-wrap {
+      display: block !important;
+    }
+    body.layout-tablet .mobile-cards-wrap {
+      display: none !important;
+    }
+    body.layout-tablet .touch-btn {
+      padding-top: 0.75rem !important;
+      padding-bottom: 0.75rem !important;
+    }
+
+    /* Modo PC */
+    body.layout-pc #app-main {
+      max-width: 1280px !important;
+    }
+    body.layout-pc .desktop-table-wrap {
+      display: block !important;
+    }
+    body.layout-pc .mobile-cards-wrap {
+      display: none !important;
+    }
+
+    /* Canvas de firma táctil */
+    #signature-pad {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* =========================================================
+       ESTILOS DE IMPRESIÓN (@media print)
+       ========================================================= */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      body.print-acta #printable-acta,
+      body.print-acta #printable-acta * {
+        visibility: visible !important;
+      }
+      body.print-acta #printable-acta {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 18px !important;
+        background: #FFFFFF !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      body.print-qr #printable-qr-sheet,
+      body.print-qr #printable-qr-sheet * {
+        visibility: visible !important;
+      }
+      body.print-qr #printable-qr-sheet {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 10px !important;
+        background: #FFFFFF !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .qr-sticker-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 antialiased selection:bg-[#1E3A2F] selection:text-white">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0 no-print"></div>
+
+  <!-- =========================================================
+       PANTALLA DE INICIO (PORTADA INSTITUCIONAL)
+       ========================================================= -->
+  <section id="welcome-screen" class="min-h-screen bg-white flex flex-col items-center justify-center p-5">
+    <div class="w-full max-w-2xl bg-[#F8FAFC] border border-slate-200 rounded-2xl p-7 sm:p-10 shadow-sm text-center">
+      <!-- Emblema Minimalista Institucional -->
+      <div class="mx-auto w-20 h-20 rounded-2xl bg-[#1E3A2F] text-white flex items-center justify-center shadow-md mb-5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M12 7v10"/>
+          <path d="M8 11l4-4 4 4"/>
+        </svg>
+      </div>
+
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-emerald-50 text-[#1E3A2F] border border-emerald-200 mb-3">
+        Sistema Oficial de Control Logístico
+      </span>
+
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-[#1E3A2F] tracking-tight mb-2">
+        CLASE II - CIA INT 112
+      </h1>
+
+      <p class="text-sm sm:text-base font-semibold text-slate-700 mb-2">
+        Almacén de Vestuario y Equipo · Compañía de Intendencia · Batallón Logístico N° 112 – II División de Ejército
+      </p>
+      <p class="text-xs sm:text-sm text-slate-500 mb-7">
+        Control en vivo de Saldo de Relevo (SINTE), Internamiento por PECOSA / Recibo Provisional, Despacho por Actas de Entrega y Etiquetas QR.
+      </p>
+
+      <!-- Selector de Dispositivo / Vista en Portada -->
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 mb-7">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Vista / Dispositivo</span>
+          <span id="welcome-detected-badge" class="text-[11px] font-semibold text-[#1E3A2F] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Detectado: PC</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" onclick="setViewMode('auto')" data-view-btn="auto" class="view-mode-btn px-2 py-2 rounded-lg text-xs font-bold border transition">Auto</button>
+          <button type="button" onclick="setViewMode('pc')" data-view-btn="pc" class="view-mode-btn px-2 py-2 rounded-lg text-xs font-bold border transition">PC</button>
+          <button type="button" onclick="setViewMode('tablet')" data-view-btn="tablet" class="view-mode-btn px-2 py-2 rounded-lg text-xs font-bold border transition">Tablet / iPad</button>
+          <button type="button" onclick="setViewMode('mobile')" data-view-btn="mobile" class="view-mode-btn px-2 py-2 rounded-lg text-xs font-bold border transition">Móvil</button>
+        </div>
+      </div>
+
+      <!-- Botón Central INICIAR -->
+      <button type="button" onclick="openLoginModal()"
+        class="w-full sm:w-auto min-w-[240px] px-10 py-4 rounded-xl bg-[#1E3A2F] hover:bg-[#142920] text-white font-extrabold text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 mx-auto">
+        <span>INICIAR</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MODAL DE LLAVE / ACCESO POR ROL
+       ========================================================= -->
+  <div id="login-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-md p-6 relative">
+      <button type="button" onclick="closeLoginModal()" class="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-xl bg-[#1E3A2F] text-white flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Acceso al Almacén Clase II</h2>
+          <p class="text-xs text-slate-500">Seleccione un perfil de prueba o ingrese su clave</p>
+        </div>
+      </div>
+
+      <!-- Botones de llenado rápido -->
+      <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-3 mb-4 space-y-2">
+        <p class="text-[11px] font-bold uppercase text-slate-500">Llenado rápido por rol:</p>
+        <button type="button" onclick="fillKey('ADMIN2026')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#1E3A2F] text-left transition">
+          <div>
+            <span class="text-xs font-extrabold text-[#1E3A2F] block">Administrador (Acceso Total)</span>
+            <span class="text-[11px] text-slate-500">Ingresos, Regularizar Recibos, Despachos, Anular, QR</span>
+          </div>
+          <span class="font-mono text-xs font-bold bg-slate-100 px-2 py-1 rounded text-slate-800">ADMIN2026</span>
+        </button>
+        <button type="button" onclick="fillKey('OPER2026')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#047857] text-left transition">
+          <div>
+            <span class="text-xs font-extrabold text-[#047857] block">Operador / Almacenero</span>
+            <span class="text-[11px] text-slate-500">Despacho QR, Emitir Actas y Stock en Vivo</span>
+          </div>
+          <span class="font-mono text-xs font-bold bg-slate-100 px-2 py-1 rounded text-slate-800">OPER2026</span>
+        </button>
+        <button type="button" onclick="fillKey('JEFE2026')" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#1E293B] text-left transition">
+          <div>
+            <span class="text-xs font-extrabold text-[#1E293B] block">Jefe / Comando SELOG-G4 (Solo Lectura)</span>
+            <span class="text-[11px] text-slate-500">Supervisión en vivo y Exportación Libro General</span>
+          </div>
+          <span class="font-mono text-xs font-bold bg-slate-100 px-2 py-1 rounded text-slate-800">JEFE2026</span>
+        </button>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-3">
+        <div>
+          <label for="login-key-input" class="block text-xs font-bold text-slate-700 mb-1">Clave de Acceso</label>
+          <input id="login-key-input" type="password" required placeholder="Ej. ADMIN2026"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#1E3A2F] outline-none font-mono text-sm uppercase" />
+          <p id="login-error-msg" class="hidden text-xs font-bold text-[#B91C1C] mt-1">Clave incorrecta. Verifique e intente de nuevo.</p>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-[#1E3A2F] hover:bg-[#142920] text-white font-extrabold text-sm shadow transition">
+          Ingresar al Sistema
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APLICACIÓN PRINCIPAL (3 MÓDULOS)
+       ========================================================= -->
+  <div id="app-shell" class="hidden min-h-screen bg-white">
+    <!-- Barra Superior Fija -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-2xs no-print">
+      <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#1E3A2F] text-white flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold text-[#1E3A2F] leading-tight">CLASE II - CIA INT 112</h1>
+            <p class="text-[11px] text-slate-500 hidden sm:block">Batallón Logístico N° 112 · II División de Ejército</p>
+          </div>
+        </div>
+
+        <!-- Controles: Selector de Vista, Rol, Restaurar, Salir -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- Selector Manual de Vista -->
+          <div class="flex items-center bg-[#F8FAFC] border border-slate-200 rounded-lg p-0.5 text-[11px]">
+            <button type="button" onclick="setViewMode('auto')" data-view-btn="auto" class="view-mode-btn px-2 py-1 rounded-md font-bold">Auto</button>
+            <button type="button" onclick="setViewMode('pc')" data-view-btn="pc" class="view-mode-btn px-2 py-1 rounded-md font-bold">PC</button>
+            <button type="button" onclick="setViewMode('tablet')" data-view-btn="tablet" class="view-mode-btn px-2 py-1 rounded-md font-bold">Tablet</button>
+            <button type="button" onclick="setViewMode('mobile')" data-view-btn="mobile" class="view-mode-btn px-2 py-1 rounded-md font-bold">Móvil</button>
+          </div>
+
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-slate-200 text-xs">
+            <span id="header-role-pill" class="px-2 py-0.5 rounded text-white text-[10px] font-extrabold">ROL</span>
+            <span id="header-user-name" class="font-semibold text-slate-700 hidden md:inline">Usuario</span>
+          </div>
+
+          <button type="button" onclick="openResetModal()" title="Restaurar datos de ejemplo"
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-[11px] font-bold">
+            Restaurar Demo
+          </button>
+
+          <button type="button" onclick="logout()"
+            class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-[#B91C1C] border border-red-200 text-[11px] font-extrabold">
+            Salir
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 Pestañas Principales -->
+      <nav class="max-w-7xl mx-auto px-4 flex items-center gap-1 overflow-x-auto border-t border-slate-100">
+        <button type="button" onclick="switchTab('panel')" id="tab-btn-panel" class="main-tab-btn px-4 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 whitespace-nowrap transition">
+          1. Panel en Vivo
+        </button>
+        <button type="button" onclick="switchTab('despacho')" id="tab-btn-despacho" class="main-tab-btn px-4 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 whitespace-nowrap transition">
+          2. Despacho y Actas
+        </button>
+        <button type="button" onclick="switchTab('ingresos')" id="tab-btn-ingresos" class="main-tab-btn px-4 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 whitespace-nowrap transition">
+          3. Ingresos y Stickers QR
+        </button>
+      </nav>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main id="app-main" class="max-w-7xl mx-auto px-4 py-5 bg-white">
+
+      <!-- =====================================================
+           MÓDULO 1: PANEL EN VIVO
+           ===================================================== -->
+      <section id="tab-panel" class="tab-section space-y-5">
+        <!-- Alerta de Recibos Provisionales Pendientes -->
+        <div id="pending-receipts-banner" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <span class="text-lg leading-none">⚠️</span>
+            <div>
+              <p class="text-sm font-extrabold text-[#B45309]">Recibos Provisionales pendientes de regularizar con PECOSA</p>
+              <p id="pending-receipts-text" class="text-xs text-amber-900 mt-0.5"></p>
+            </div>
+          </div>
+          <button type="button" onclick="goToPendingReceipts()"
+            class="px-4 py-2 rounded-lg bg-[#B45309] hover:bg-amber-800 text-white text-xs font-extrabold shrink-0">
+            Regularizar Ahora
+          </button>
+        </div>
+
+        <!-- Tarjetas KPI -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 kpi-grid">
+          <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Stock Actual en Almacén</p>
+            <p id="kpi-stock" class="text-2xl sm:text-3xl font-extrabold text-[#1E3A2F] mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Relevo + Ingresos - Descargas</p>
+          </div>
+          <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Saldo de Relevo (SINTE)</p>
+            <p id="kpi-relevo" class="text-2xl sm:text-3xl font-extrabold text-[#1E293B] mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Inventario inicial visado</p>
+          </div>
+          <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Ingresos (PECOSA/Rec.)</p>
+            <p id="kpi-ingresos" class="text-2xl sm:text-3xl font-extrabold text-[#047857] mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Material internado</p>
+          </div>
+          <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Descargas (Actas)</p>
+            <p id="kpi-descargas" class="text-2xl sm:text-3xl font-extrabold text-[#B45309] mt-1">0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Entregado a Unidades</p>
+          </div>
+        </div>
+
+        <!-- Buscador + Exportar Libro General -->
+        <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <input id="panel-search" type="text" oninput="renderPanel()" placeholder="Buscar artículo (ej. UNIPAT, Borceguíes, Medias...)"
+            class="flex-1 px-4 py-2.5 rounded-lg bg-white border border-slate-300 text-sm focus:border-[#1E3A2F] outline-none" />
+          <button type="button" onclick="exportLibroGeneralCSV()"
+            class="px-4 py-2.5 rounded-lg bg-[#047857] hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow-xs flex items-center justify-center gap-2 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            Exportar Libro General de Clase II (CSV / Excel)
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-500">
+          Haga clic en cualquier artículo para ver su desglose por tallas, las PECOSAs que sumaron y las Actas que descargaron.
+        </p>
+
+        <!-- Tabla Consolidada (PC / Tablet) -->
+        <div class="desktop-table-wrap bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-[#1E3A2F] text-white text-xs uppercase tracking-wider">
+                  <th class="py-3.5 px-4">Artículo</th>
+                  <th class="py-3.5 px-4 text-right">Saldo de Relevo (Visado SINTE)</th>
+                  <th class="py-3.5 px-4 text-right">Ingresos (PECOSA)</th>
+                  <th class="py-3.5 px-4 text-right">Descargas (Actas)</th>
+                  <th class="py-3.5 px-4 text-right">Stock Actual</th>
+                </tr>
+              </thead>
+              <tbody id="panel-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tarjetas Consolidadas (Móvil) -->
+        <div id="panel-mobile-cards" class="mobile-cards-wrap hidden flex-col gap-3"></div>
+      </section>
+
+      <!-- =====================================================
+           MÓDULO 2: DESPACHO (ENTREGAS A UNIDADES + HISTORIAL)
+           ===================================================== -->
+      <section id="tab-despacho" class="tab-section hidden space-y-6">
+        <!-- Aviso Solo Lectura para JEFE -->
+        <div id="despacho-readonly-notice" class="hidden bg-slate-100 border border-slate-300 rounded-xl p-4 text-xs font-bold text-slate-700">
+          Modo Supervisión (Jefe / Comando SELOG-G4): Puede consultar e imprimir todas las Actas de Entrega emitidas, sin realizar despachos nuevos.
+        </div>
+
+        <!-- Sección Superior: Formulario de Despacho y Escáner -->
+        <div id="despacho-form-area" class="grid grid-cols-1 lg:grid-cols-12 gap-5 two-col-grid">
+          <!-- Izquierda: Escáner QR + Lista del Acta -->
+          <div class="lg:col-span-7 space-y-4">
+            <div id="scan-alert-box" class="hidden rounded-xl p-3.5 border text-xs sm:text-sm font-bold flex items-center gap-2"></div>
+
+            <!-- Caja de Escáner QR -->
+            <div class="bg-[#F8FAFC] border-2 border-[#1E3A2F] rounded-xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="qr-scan-input" class="text-xs sm:text-sm font-extrabold text-[#1E3A2F] uppercase tracking-wide">
+                  Escáner 1D / 2D / QR (Foco Automático)
+                </label>
+                <span class="text-[11px] font-bold text-[#047857] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Audio Activo</span>
+              </div>
+
+              <form onsubmit="handleQrScan(event)" class="flex gap-2">
+                <input id="qr-scan-input" type="text" autocomplete="off"
+                  placeholder="Dispare con pistola QR o escriba código (ej. C2POLOML01)..."
+                  class="flex-1 px-4 py-3 rounded-xl bg-white border border-slate-300 focus:border-[#1E3A2F] outline-none font-mono text-sm font-bold uppercase" />
+                <button type="submit" class="px-5 py-3 rounded-xl bg-[#1E3A2F] hover:bg-[#142920] text-white font-extrabold text-sm shrink-0">
+                  Leer
+                </button>
+              </form>
+
+              <!-- 5 Botones de Simulación de Escaneo QR -->
+              <div class="pt-3 border-t border-slate-200">
+                <p class="text-[11px] font-bold uppercase text-slate-500 mb-2">Simular Escaneo QR (Pruebas Rápidas):</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="processQrCode('C2UNIML010003')"
+                    class="touch-btn px-3 py-2 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-50 text-[#047857] text-xs font-bold">
+                    QR Serializado Libre (C2UNIML010003)
+                  </button>
+                  <button type="button" onclick="processQrCode('C2UNIML010001')"
+                    class="touch-btn px-3 py-2 rounded-lg bg-white border border-red-300 hover:bg-red-50 text-[#B91C1C] text-xs font-bold">
+                    QR Duplicado / Entregado (C2UNIML010001)
+                  </button>
+                  <button type="button" onclick="processQrCode('C2POLOML01')"
+                    class="touch-btn px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold">
+                    Polo Unipat M (C2POLOML01)
+                  </button>
+                  <button type="button" onclick="processQrCode('C2MEDUL01')"
+                    class="touch-btn px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold">
+                    Medias (C2MEDUL01)
+                  </button>
+                  <button type="button" onclick="processQrCode('C2BOR41L01')"
+                    class="touch-btn px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold">
+                    Borceguíes T.41 (C2BOR41L01)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Agregado Manual / Bulto Cerrado -->
+              <div class="pt-3 border-t border-slate-200">
+                <p class="text-[11px] font-bold uppercase text-slate-500 mb-2">Agregar Manual / Bulto Cerrado:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <select id="manual-art-select" onchange="updateManualSizes()" class="sm:col-span-5 px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-semibold"></select>
+                  <select id="manual-size-select" class="sm:col-span-3 px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-semibold"></select>
+                  <input id="manual-qty-input" type="number" min="1" value="10" class="sm:col-span-2 px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-center" />
+                  <button type="button" onclick="addManualToCart()" class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#1E293B] hover:bg-slate-900 text-white text-xs font-bold">
+                    + Agregar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lista de Prendas en el Acta Actual -->
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div class="px-4 py-3 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-xs sm:text-sm font-extrabold text-slate-800">Detalle del Acta en Curso (<span id="cart-total-units">0</span> unid.)</h3>
+                <button type="button" onclick="clearCart()" class="text-xs font-bold text-[#B91C1C] hover:underline">Limpiar Lista</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase">
+                      <th class="py-2 px-3">Código / Talla</th>
+                      <th class="py-2 px-3">Artículo</th>
+                      <th class="py-2 px-3 text-center">Cant.</th>
+                      <th class="py-2 px-3 text-right">Quitar</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cart-tbody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Derecha: Datos del Acta de Entrega y Firma -->
+          <div class="lg:col-span-5">
+            <form id="dispatch-form" onsubmit="confirmDispatch(event)" class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-5 space-y-3.5">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="text-sm font-extrabold text-[#1E3A2F] uppercase">Datos del Acta de Entrega</h3>
+                <span id="live-clock" class="font-mono text-xs font-bold text-slate-600"></span>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Unidad a Entregar *</label>
+                <select id="disp-unidad" onchange="toggleOtherUnit()" required class="w-full px-3 py-2.5 rounded-lg bg-white border border-slate-300 text-sm font-semibold">
+                  <option value="BTN COM 112">BTN COM 112</option>
+                  <option value="BTN LOG 112">BTN LOG 112</option>
+                  <option value="PM 511">PM 511</option>
+                  <option value="CIA CMD 112">CIA CMD 112</option>
+                  <option value="OTRA">Otra Unidad...</option>
+                </select>
+                <input id="disp-unidad-otra" type="text" placeholder="Especifique el nombre de la unidad..."
+                  class="hidden mt-2 w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm uppercase" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">N° de Acta de Entrega *</label>
+                  <input id="disp-acta" type="text" required class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-mono font-bold uppercase" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Cuadro Dist. / Oficio SELOG-G4 *</label>
+                  <input id="disp-cuadro" type="text" required placeholder="Ej. CD-G4-018-2026"
+                    class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-mono uppercase" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Quién Entrega (Almacén Clase II) *</label>
+                <input id="disp-entrega" type="text" required placeholder="Ej. Tco 3° INT Juan Pérez"
+                  class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Quién Recepciona (Unidad) *</label>
+                <input id="disp-recepciona" type="text" required placeholder="Ej. Subtte COM Carlos Ruiz"
+                  class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+              </div>
+
+              <!-- Firma Digital Opcional -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-bold text-slate-700">Firma del Recepcionista (Opcional · Táctil)</label>
+                  <button type="button" onclick="clearSignature()" class="text-xs font-bold text-slate-500 hover:text-[#B91C1C]">Limpiar</button>
+                </div>
+                <div class="bg-white border-2 border-dashed border-slate-300 rounded-xl overflow-hidden">
+                  <canvas id="signature-pad" class="w-full h-32 block"></canvas>
+                </div>
+              </div>
+
+              <button type="submit" class="touch-btn w-full py-3.5 rounded-xl bg-[#047857] hover:bg-emerald-800 text-white font-extrabold text-sm shadow-md transition">
+                Confirmar Despacho y Generar Acta de Entrega
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Sección Inferior: Historial de Actas de Entrega -->
+        <div class="pt-4 border-t border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 class="text-base font-extrabold text-[#1E3A2F]">Historial de Actas de Entrega</h2>
+            <div class="flex flex-wrap gap-2">
+              <select id="hist-acta-unit-filter" onchange="renderActasHistory()" class="px-3 py-2 rounded-lg bg-[#F8FAFC] border border-slate-300 text-xs font-bold">
+                <option value="TODAS">Todas las Unidades</option>
+                <option value="BTN COM 112">BTN COM 112</option>
+                <option value="BTN LOG 112">BTN LOG 112</option>
+                <option value="PM 511">PM 511</option>
+                <option value="CIA CMD 112">CIA CMD 112</option>
+              </select>
+              <input id="hist-acta-search" type="text" oninput="renderActasHistory()" placeholder="Buscar N° Acta, fecha o cuadro..."
+                class="px-3 py-2 rounded-lg bg-[#F8FAFC] border border-slate-300 text-xs outline-none focus:border-[#1E3A2F]" />
+            </div>
+          </div>
+
+          <!-- Tabla Actas (PC / Tablet) -->
+          <div class="desktop-table-wrap bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead>
+                  <tr class="bg-[#1E293B] text-white text-[11px] uppercase">
+                    <th class="py-3 px-4">Fecha / N° Acta</th>
+                    <th class="py-3 px-4">Unidad Destino</th>
+                    <th class="py-3 px-4">Cuadro Dist. G4</th>
+                    <th class="py-3 px-4 text-center">Prendas</th>
+                    <th class="py-3 px-4">Responsables</th>
+                    <th class="py-3 px-4">Estado</th>
+                    <th class="py-3 px-4 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="actas-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tarjetas Actas (Móvil) -->
+          <div id="actas-mobile-cards" class="mobile-cards-wrap hidden flex-col gap-3"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           MÓDULO 3: INGRESOS Y STICKERS QR (PECOSAs / RECIBOS)
+           ===================================================== -->
+      <section id="tab-ingresos" class="tab-section hidden space-y-6">
+        <!-- Aviso Solo Lectura para no-ADMIN -->
+        <div id="ingresos-readonly-notice" class="hidden bg-slate-100 border border-slate-300 rounded-xl p-4 text-xs font-bold text-slate-700">
+          Solo el rol Administrador puede registrar internamientos de PECOSA o regularizar Recibos Provisionales. Puede consultar el historial y generar planchas QR.
+        </div>
+
+        <!-- Formulario de Internamiento (Solo Admin) -->
+        <form id="incoming-form" onsubmit="registerIncoming(event)" class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+            <h2 class="text-sm sm:text-base font-extrabold text-[#1E3A2F] uppercase">Internamiento de Material del SINTE</h2>
+            <span class="text-[11px] font-semibold text-slate-500">Lote y código QR generados automáticamente</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Documento *</label>
+              <select id="inc-tipo" class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-bold">
+                <option value="PECOSA">PECOSA (SINTE)</option>
+                <option value="PROVISIONAL">Recibo Provisional (Pendiente)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">N° PECOSA / Recibo *</label>
+              <input id="inc-numero" type="text" required placeholder="Ej. PECOSA-2026-105"
+                class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm font-mono uppercase" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Llegada *</label>
+              <input id="inc-fecha" type="date" required class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Entregado por (SINTE/Comis.) *</label>
+              <input id="inc-entregado-por" type="text" required placeholder="Ej. Cap. INT R. Salazar"
+                class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Recepcionado por (Almacén) *</label>
+              <input id="inc-recibido-por" type="text" required placeholder="Ej. Tco 3° INT Juan Pérez"
+                class="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm" />
+            </div>
+          </div>
+
+          <!-- Constructor Dinámico de Ítems con Tallas -->
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-extrabold uppercase text-slate-700">Detalle de Prendas y Tallas a Internar</p>
+              <button type="button" onclick="addIncomingRow()" class="px-3 py-1.5 rounded-lg bg-[#1E293B] hover:bg-slate-900 text-white text-xs font-bold">
+                + Agregar Fila de Prenda/Talla
+              </button>
+            </div>
+            <div id="incoming-rows-container" class="space-y-2"></div>
+          </div>
+
+          <button type="submit" class="touch-btn w-full sm:w-auto px-8 py-3 rounded-xl bg-[#047857] hover:bg-emerald-800 text-white font-extrabold text-sm shadow">
+            Registrar Internamiento y Actualizar Stock
+          </button>
+        </form>
+
+        <!-- Sección Inferior: Historial de PECOSAs y Recibos Internados -->
+        <div class="pt-4 border-t border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 class="text-base font-extrabold text-[#1E3A2F]">Historial de PECOSAs y Recibos Internados</h2>
+            <div class="flex flex-wrap gap-2">
+              <select id="hist-inc-status" onchange="renderIncomingHistory()" class="px-3 py-2 rounded-lg bg-[#F8FAFC] border border-slate-300 text-xs font-bold">
+                <option value="TODOS">Todos los Estados</option>
+                <option value="PECOSA">Solo PECOSA</option>
+                <option value="PROVISIONAL">Pendiente de Regularizar</option>
+              </select>
+              <input id="hist-inc-month" type="month" onchange="renderIncomingHistory()" class="px-3 py-2 rounded-lg bg-[#F8FAFC] border border-slate-300 text-xs" />
+              <input id="hist-inc-search" type="text" oninput="renderIncomingHistory()" placeholder="Buscar N° PECOSA o prenda..."
+                class="px-3 py-2 rounded-lg bg-[#F8FAFC] border border-slate-300 text-xs outline-none focus:border-[#1E3A2F]" />
+            </div>
+          </div>
+
+          <!-- Tabla PECOSAs (PC / Tablet) -->
+          <div class="desktop-table-wrap bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                <thead>
+                  <tr class="bg-[#1E293B] text-white text-[11px] uppercase">
+                    <th class="py-3 px-4">Fecha / Documento</th>
+                    <th class="py-3 px-4">Tipo / Estado</th>
+                    <th class="py-3 px-4">Detalle de Prendas y Tallas</th>
+                    <th class="py-3 px-4">Lote Auto</th>
+                    <th class="py-3 px-4">Responsables</th>
+                    <th class="py-3 px-4 text-right">Acciones / QR</th>
+                  </tr>
+                </thead>
+                <tbody id="incoming-tbody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tarjetas PECOSAs (Móvil) -->
+          <div id="incoming-mobile-cards" class="mobile-cards-wrap hidden flex-col gap-3"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MODAL: DETALLE DE ARTÍCULO (TALLAS + PECOSAs + ACTAS)
+       ========================================================= -->
+  <div id="article-detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden my-auto">
+      <div class="px-5 py-4 bg-[#1E3A2F] text-white flex items-center justify-between">
+        <div>
+          <h3 id="detail-art-title" class="font-extrabold text-base">Detalle de Artículo</h3>
+          <p id="detail-art-subtitle" class="text-xs text-emerald-100"></p>
+        </div>
+        <button type="button" onclick="closeArticleDetail()" class="p-1.5 rounded-lg hover:bg-white/10">✕</button>
+      </div>
+      <div id="detail-art-body" class="p-5 space-y-5 max-h-[75vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: ACTA DE ENTREGA OFICIAL (IMPRIMIBLE / PDF)
+       ========================================================= -->
+  <div id="acta-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between no-print">
+        <span class="font-extrabold text-slate-800 text-sm">Vista Previa · Acta de Entrega Oficial</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="printActa()" class="px-4 py-2 rounded-lg bg-[#1E3A2F] hover:bg-[#142920] text-white text-xs font-bold">
+            Imprimir / Guardar PDF
+          </button>
+          <button type="button" onclick="closeActaModal()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold">
+            Cerrar
+          </button>
+        </div>
+      </div>
+      <div id="printable-acta" class="p-6 sm:p-8 bg-white text-slate-900"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: PLANCHAS DE STICKERS QR POR PECOSA
+       ========================================================= -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 no-print">
+        <div>
+          <h3 id="qr-modal-title" class="font-extrabold text-[#1E3A2F] text-sm">Planchas de Stickers QR</h3>
+          <p class="text-[11px] text-slate-500">Agrupados por artículo y talla · Códigos alfanuméricos sin símbolos</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="printQrSheet()" class="px-4 py-2 rounded-lg bg-[#047857] hover:bg-emerald-800 text-white text-xs font-bold">
+            Imprimir Plancha (Hoja A4)
+          </button>
+          <button type="button" onclick="closeQrModal()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold">
+            Cerrar
+          </button>
+        </div>
+      </div>
+      <div id="printable-qr-sheet" class="p-5 bg-white max-h-[75vh] overflow-y-auto space-y-6"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: REGULARIZAR RECIBO PROVISIONAL CON PECOSA
+       ========================================================= -->
+  <div id="regularize-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-md p-6">
+      <h3 class="text-base font-extrabold text-[#B45309] mb-1">Regularizar Recibo Provisional</h3>
+      <p class="text-xs text-slate-600 mb-4">
+        Esta acción actualiza el documento a <strong>PECOSA definitiva</strong> sin volver a sumar las cantidades al stock (evita doble ingreso).
+      </p>
+      <form onsubmit="confirmRegularize(event)" class="space-y-3.5">
+        <input type="hidden" id="reg-doc-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">N° de PECOSA Definitiva (SINTE) *</label>
+          <input id="reg-pecosa-num" type="text" required placeholder="Ej. PECOSA-2026-210"
+            class="w-full px-3 py-2.5 rounded-lg border border-slate-300 font-mono text-sm uppercase outline-none focus:border-[#047857]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Regularización *</label>
+          <input id="reg-pecosa-date" type="date" required class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeRegularizeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[#047857] hover:bg-emerald-800 text-white text-xs font-extrabold">Confirmar Regularización</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: ANULAR ACTA DE ENTREGA (SOLO ADMIN)
+       ========================================================= -->
+  <div id="void-acta-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-md p-6">
+      <h3 class="text-base font-extrabold text-[#B91C1C] mb-1">Anular Acta de Entrega</h3>
+      <p class="text-xs text-slate-600 mb-4">
+        El Acta quedará marcada como <strong>ANULADA</strong> en el historial y las prendas regresarán automáticamente al Stock Actual.
+      </p>
+      <form onsubmit="confirmVoidActa(event)" class="space-y-3.5">
+        <input type="hidden" id="void-acta-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Motivo Obligatorio de Anulación *</label>
+          <textarea id="void-acta-reason" required rows="3" placeholder="Ej. Modificación en Cuadro de Distribución SELOG-G4..."
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-[#B91C1C]"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeVoidActaModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[#B91C1C] hover:bg-red-800 text-white text-xs font-extrabold">Confirmar Anulación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: CONFIRMAR RESTAURACIÓN DE DEMO
+       ========================================================= -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-sm p-6 text-center">
+      <h3 class="text-base font-extrabold text-slate-900 mb-2">¿Restaurar Datos de Ejemplo?</h3>
+      <p class="text-xs text-slate-600 mb-5">Se reiniciará el Saldo de Relevo, las PECOSAs y las Actas al estado inicial de demostración.</p>
+      <div class="flex justify-center gap-2">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
+        <button type="button" onclick="resetDemoData()" class="px-4 py-2 rounded-lg bg-[#1E3A2F] text-white text-xs font-extrabold">Sí, Restaurar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT: LÓGICA COMPLETA DEL SISTEMA
+       ========================================================= -->
+  <script>
+    const STORAGE_KEY = 'clase2_cia_int_112_v2';
+
+    const ROLES = {
+      'ADMIN2026': { role: 'ADMIN', label: 'Administrador', name: 'Cap. INT Mendoza', pill: 'bg-[#1E3A2F]' },
+      'OPER2026':  { role: 'OPERADOR', label: 'Operador', name: 'Tco 3° INT Juan Pérez', pill: 'bg-[#047857]' },
+      'JEFE2026':  { role: 'JEFE', label: 'Jefe SELOG-G4', name: 'My. Cmdte. Vargas', pill: 'bg-[#1E293B]' }
+    };
+
+    let db = null;
+    let currentUser = null;
+    let currentTab = 'panel';
+    let currentViewMode = 'auto';
+    let cart = [];
+
+    // =========================================================
+    // 1. DATOS INICIALES REALISTAS (16 PRENDAS + PECOSAs + ACTAS)
+    // =========================================================
+    function buildInitialDB() {
+      return {
+        lotCounter: 3,
+        articles: [
+          { id: 'UNIPAT', code: 'UNI', name: 'Uniforme Unipat completo (UNIPAT)', relevo: 40, minStock: 30, sizes: { S: 25, M: 52, L: 35 }, serials: {
+            'C2UNIML010001': { status: 'ENTREGADO', acta: 'ACTA-2026-001', unidad: 'BTN COM 112' },
+            'C2UNIML010002': { status: 'ENTREGADO', acta: 'ACTA-2026-001', unidad: 'BTN COM 112' },
+            'C2UNIML010003': { status: 'DISPONIBLE', size: 'M' },
+            'C2UNIML010004': { status: 'DISPONIBLE', size: 'M' },
+            'C2UNIML010005': { status: 'DISPONIBLE', size: 'M' }
+          }},
+          { id: 'POLO_UNI', code: 'POLO', name: 'Polo Unipat', relevo: 80, minStock: 50, sizes: { S: 60, M: 110, L: 70 } },
+          { id: 'BORCEGUIES', code: 'BOR', name: 'Borceguíes', relevo: 35, minStock: 25, sizes: { '40': 30, '41': 45, '42': 30 } },
+          { id: 'MEDIAS', code: 'MED', name: 'Medias', relevo: 150, minStock: 80, sizes: { 'UNICA': 320 } },
+          { id: 'ROPA_INT', code: 'CAL', name: 'Ropa interior (Calzoncillos)', relevo: 120, minStock: 60, sizes: { S: 50, M: 110, L: 60 } },
+          { id: 'TOALLAS', code: 'TOA', name: 'Toallas', relevo: 60, minStock: 30, sizes: { 'UNICA': 110 } },
+          { id: 'SANDALIAS', code: 'SAN', name: 'Sandalias', relevo: 45, minStock: 25, sizes: { '40': 35, '41': 40, '42': 25 } },
+          { id: 'CHOMPAS', code: 'CHO', name: 'Chompas', relevo: 25, minStock: 30, sizes: { M: 15, L: 10 } },
+          { id: 'SHORT_DEP', code: 'SHO', name: 'Short deportivo', relevo: 50, minStock: 30, sizes: { S: 25, M: 55, L: 30 } },
+          { id: 'POLO_DEP', code: 'PDEP', name: 'Polo deportivo', relevo: 50, minStock: 30, sizes: { S: 25, M: 55, L: 30 } },
+          { id: 'BUZO_DEP', code: 'BUZ', name: 'Buzo deportivo', relevo: 40, minStock: 25, sizes: { M: 45, L: 35 } },
+          { id: 'SABANAS', code: 'SAB', name: 'Sábanas', relevo: 90, minStock: 40, sizes: { 'UNICA': 160 } },
+          { id: 'ALMOHADAS', code: 'ALM', name: 'Almohadas', relevo: 70, minStock: 35, sizes: { 'UNICA': 120 } },
+          { id: 'GORRA_UNI', code: 'GOR', name: 'Gorra / Kepí Unipat', relevo: 55, minStock: 30, sizes: { M: 55, L: 40 } },
+          { id: 'CORREA', code: 'COR', name: 'Correa de lona', relevo: 65, minStock: 30, sizes: { 'UNICA': 115 } },
+          { id: 'CASACA', code: 'CAS', name: 'Casaca de campaña', relevo: 20, minStock: 25, sizes: { M: 12, L: 8 } }
+        ],
+        incomingDocs: [
+          {
+            id: 'DOC-1',
+            tipo: 'PECOSA',
+            estado: 'PECOSA',
+            numero: 'PECOSA-2026-041',
+            fecha: '2026-12-02',
+            lote: 'L01',
+            entregadoPor: 'Cap. INT R. Salazar (SINTE)',
+            recibidoPor: 'Cap. INT Mendoza',
+            items: [
+              { artId: 'UNIPAT', name: 'Uniforme Unipat completo (UNIPAT)', size: 'M', qty: 60, control: 'SERIALIZADO', qrBase: 'C2UNIML01' },
+              { artId: 'UNIPAT', name: 'Uniforme Unipat completo (UNIPAT)', size: 'L', qty: 40, control: 'LOTE', qrBase: 'C2UNILL01' },
+              { artId: 'POLO_UNI', name: 'Polo Unipat', size: 'M', qty: 120, control: 'LOTE', qrBase: 'C2POLOML01' },
+              { artId: 'POLO_UNI', name: 'Polo Unipat', size: 'S', qty: 80, control: 'LOTE', qrBase: 'C2POLOSL01' },
+              { artId: 'BORCEGUIES', name: 'Borceguíes', size: '41', qty: 90, control: 'LOTE', qrBase: 'C2BOR41L01' },
+              { artId: 'MEDIAS', name: 'Medias', size: 'UNICA', qty: 250, control: 'LOTE', qrBase: 'C2MEDUL01' }
+            ]
+          },
+          {
+            id: 'DOC-2',
+            tipo: 'PECOSA',
+            estado: 'PECOSA',
+            numero: 'PECOSA-2026-068',
+            fecha: '2026-12-07',
+            lote: 'L02',
+            entregadoPor: 'Tte. INT M. Quispe (SINTE)',
+            recibidoPor: 'Cap. INT Mendoza',
+            items: [
+              { artId: 'ROPA_INT', name: 'Ropa interior (Calzoncillos)', size: 'M', qty: 140, control: 'LOTE', qrBase: 'C2CALML02' },
+              { artId: 'TOALLAS', name: 'Toallas', size: 'UNICA', qty: 80, control: 'LOTE', qrBase: 'C2TOAUL02' },
+              { artId: 'SANDALIAS', name: 'Sandalias', size: '41', qty: 75, control: 'LOTE', qrBase: 'C2SAN41L02' },
+              { artId: 'SHORT_DEP', name: 'Short deportivo', size: 'M', qty: 80, control: 'LOTE', qrBase: 'C2SHOML02' },
+              { artId: 'POLO_DEP', name: 'Polo deportivo', size: 'M', qty: 80, control: 'LOTE', qrBase: 'C2PDEPML02' },
+              { artId: 'BUZO_DEP', name: 'Buzo deportivo', size: 'M', qty: 60, control: 'LOTE', qrBase: 'C2BUZML02' }
+            ]
+          },
+          {
+            id: 'DOC-3',
+            tipo: 'PROVISIONAL',
+            estado: 'PENDIENTE',
+            numero: 'REC-PROV-2026-014',
+            fecha: '2026-12-14',
+            lote: 'L03',
+            entregadoPor: 'Comisionado SINTE · Tco 2° C. Flores',
+            recibidoPor: 'Cap. INT Mendoza',
+            items: [
+              { artId: 'SABANAS', name: 'Sábanas', size: 'UNICA', qty: 100, control: 'LOTE', qrBase: 'C2SABUL03' },
+              { artId: 'ALMOHADAS', name: 'Almohadas', size: 'UNICA', qty: 70, control: 'LOTE', qrBase: 'C2ALMUL03' },
+              { artId: 'GORRA_UNI', name: 'Gorra / Kepí Unipat', size: 'M', qty: 60, control: 'LOTE', qrBase: 'C2GORML03' },
+              { artId: 'CORREA', name: 'Correa de lona', size: 'UNICA', qty: 70, control: 'LOTE', qrBase: 'C2CORUL03' }
+            ]
+          }
+        ],
+        actas: [
+          {
+            id: 'ACTA-2026-001',
+            fechaHora: '2026-12-10 09:30',
+            unidad: 'BTN COM 112',
+            cuadro: 'CD-G4-012-2026',
+            entrega: 'Tco 3° INT Juan Pérez',
+            recepciona: 'Subtte COM Carlos Ruiz',
+            estado: 'VIGENTE',
+            motivoAnulacion: '',
+            firma: '',
+            items: [
+              { artId: 'UNIPAT', name: 'Uniforme Unipat completo (UNIPAT)', size: 'M', qty: 18, code: 'C2UNIML01' },
+              { artId: 'POLO_UNI', name: 'Polo Unipat', size: 'M', qty: 25, code: 'C2POLOML01' },
+              { artId: 'MEDIAS', name: 'Medias', size: 'UNICA', qty: 50, code: 'C2MEDUL01' },
+              { artId: 'BORCEGUIES', name: 'Borceguíes', size: '41', qty: 15, code: 'C2BOR41L01' }
+            ]
+          },
+          {
+            id: 'ACTA-2026-002',
+            fechaHora: '2026-12-12 15:10',
+            unidad: 'PM 511',
+            cuadro: 'CD-G4-015-2026',
+            entrega: 'Cap. INT Mendoza',
+            recepciona: 'Tte PM Luis Gómez',
+            estado: 'VIGENTE',
+            motivoAnulacion: '',
+            firma: '',
+            items: [
+              { artId: 'UNIPAT', name: 'Uniforme Unipat completo (UNIPAT)', size: 'L', qty: 10, code: 'C2UNILL01' },
+              { artId: 'POLO_UNI', name: 'Polo Unipat', size: 'S', qty: 15, code: 'C2POLOSL01' },
+              { artId: 'ROPA_INT', name: 'Ropa interior (Calzoncillos)', size: 'M', qty: 40, code: 'C2CALML02' },
+              { artId: 'TOALLAS', name: 'Toallas', size: 'UNICA', qty: 30, code: 'C2TOAUL02' },
+              { artId: 'SANDALIAS', name: 'Sandalias', size: '41', qty: 20, code: 'C2SAN41L02' }
+            ]
+          },
+          {
+            id: 'ACTA-2026-003',
+            fechaHora: '2026-12-16 11:05',
+            unidad: 'CIA CMD 112',
+            cuadro: 'CD-G4-017-2026',
+            entrega: 'Tco 3° INT Juan Pérez',
+            recepciona: 'Sgto 1° CMD Pedro Díaz',
+            estado: 'VIGENTE',
+            motivoAnulacion: '',
+            firma: '',
+            items: [
+              { artId: 'MEDIAS', name: 'Medias', size: 'UNICA', qty: 30, code: 'C2MEDUL01' },
+              { artId: 'SABANAS', name: 'Sábanas', size: 'UNICA', qty: 30, code: 'C2SABUL03' },
+              { artId: 'ALMOHADAS', name: 'Almohadas', size: 'UNICA', qty: 20, code: 'C2ALMUL03' },
+              { artId: 'GORRA_UNI', name: 'Gorra / Kepí Unipat', size: 'M', qty: 20, code: 'C2GORML03' },
+              { artId: 'CORREA', name: 'Correa de lona', size: 'UNICA', qty: 20, code: 'C2CORUL03' },
+              { artId: 'SHORT_DEP', name: 'Short deportivo', size: 'M', qty: 20, code: 'C2SHOML02' },
+              { artId: 'POLO_DEP', name: 'Polo deportivo', size: 'M', qty: 20, code: 'C2PDEPML02' },
+              { artId: 'BUZO_DEP', name: 'Buzo deportivo', size: 'M', qty: 20, code: 'C2BUZML02' },
+              { artId: 'BORCEGUIES', name: 'Borceguíes', size: '41', qty: 5, code: 'C2BOR41L01' }
+            ]
+          }
+        ]
+      };
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        db = raw ? JSON.parse(raw) : buildInitialDB();
+        if (!raw) saveDB();
+      } catch (e) {
+        db = buildInitialDB();
+      }
+    }
+
+    function saveDB() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {}
+    }
+
+    // Cálculo exacto por artículo: Saldo Relevo + Ingresos - Descargas = Stock Actual
+    function computeArticleStats(artId) {
+      const art = db.articles.find(a => a.id === artId);
+      if (!art) return { relevo: 0, ingresos: 0, descargas: 0, stock: 0 };
+
+      let ingresos = 0;
+      db.incomingDocs.forEach(doc => {
+        doc.items.forEach(it => {
+          if (it.artId === artId) ingresos += it.qty;
+        });
+      });
+
+      let descargas = 0;
+      db.actas.forEach(acta => {
+        if (acta.estado === 'VIGENTE') {
+          acta.items.forEach(it => {
+            if (it.artId === artId) descargas += it.qty;
+          });
+        }
+      });
+
+      return {
+        relevo: art.relevo,
+        ingresos,
+        descargas,
+        stock: art.relevo + ingresos - descargas
+      };
+    }
+
+    // =========================================================
+    // 2. DETECCIÓN DE DISPOSITIVO + SELECTOR MANUAL DE VISTA
+    // =========================================================
+    function detectDevice() {
+      const w = window.innerWidth;
+      if (w < 640) return 'mobile';
+      if (w < 1024) return 'tablet';
+      return 'pc';
+    }
+
+    function applyEffectiveLayout() {
+      const detected = detectDevice();
+      const labels = { pc: 'PC', tablet: 'Tablet / iPad', mobile: 'Móvil' };
+      const badge = document.getElementById('welcome-detected-badge');
+      if (badge) badge.textContent = `Detectado: ${labels[detected]}`;
+
+      const effective = currentViewMode === 'auto' ? detected : currentViewMode;
+      document.body.classList.remove('layout-pc', 'layout-tablet', 'layout-mobile');
+      document.body.classList.add(`layout-${effective}`);
+    }
+
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      applyEffectiveLayout();
+      document.querySelectorAll('.view-mode-btn').forEach(btn => {
+        const active = btn.getAttribute('data-view-btn') === mode;
+        btn.className = active
+          ? 'view-mode-btn px-2 py-1.5 rounded-md text-[11px] font-extrabold bg-[#1E3A2F] text-white border border-[#1E3A2F] transition'
+          : 'view-mode-btn px-2 py-1.5 rounded-md text-[11px] font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+      });
+    }
+
+    // =========================================================
+    // 3. AUDIO Y NOTIFICACIONES TOAST
+    // =========================================================
+    function playBeep(type) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (type === 'ok') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1100, ctx.currentTime);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.15);
+        } else {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(185, ctx.currentTime);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.34);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        }
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-[#047857] text-white',
+        error: 'bg-[#B91C1C] text-white',
+        warning: 'bg-[#B45309] text-white',
+        info: 'bg-[#1E3A2F] text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold ${colors[type] || colors.info} transition-opacity`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================
+    // 4. LOGIN Y NAVEGACIÓN DE 3 MÓDULOS
+    // =========================================================
+    function openLoginModal() {
+      document.getElementById('login-modal').classList.remove('hidden');
+      document.getElementById('login-error-msg').classList.add('hidden');
+      document.getElementById('login-key-input').value = '';
+      setTimeout(() => document.getElementById('login-key-input').focus(), 80);
+    }
+    function closeLoginModal() {
+      document.getElementById('login-modal').classList.add('hidden');
+    }
+    function fillKey(k) {
+      document.getElementById('login-key-input').value = k;
+      document.getElementById('login-error-msg').classList.add('hidden');
+    }
+    function handleLogin(e) {
+      e.preventDefault();
+      const key = document.getElementById('login-key-input').value.trim().toUpperCase();
+      if (!ROLES[key]) {
+        document.getElementById('login-error-msg').classList.remove('hidden');
+        playBeep('err');
+        return;
+      }
+      currentUser = ROLES[key];
+      closeLoginModal();
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      const pill = document.getElementById('header-role-pill');
+      pill.textContent = currentUser.label.toUpperCase();
+      pill.className = `px-2 py-0.5 rounded text-white text-[10px] font-extrabold ${currentUser.pill}`;
+      document.getElementById('header-user-name').textContent = currentUser.name;
+
+      // Permisos por rol
+      const isJefe = currentUser.role === 'JEFE';
+      const isAdmin = currentUser.role === 'ADMIN';
+      document.getElementById('despacho-form-area').classList.toggle('hidden', isJefe);
+      document.getElementById('despacho-readonly-notice').classList.toggle('hidden', !isJefe);
+      document.getElementById('incoming-form').classList.toggle('hidden', !isAdmin);
+      document.getElementById('ingresos-readonly-notice').classList.toggle('hidden', isAdmin);
+
+      switchTab('panel');
+      showToast(`Sesión iniciada: ${currentUser.name} (${currentUser.label})`, 'success');
+    }
+
+    function logout() {
+      currentUser = null;
+      cart = [];
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('welcome-screen').classList.remove('hidden');
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.main-tab-btn').forEach(b => {
+        const active = b.id === `tab-btn-${tab}`;
+        b.className = active
+          ? 'main-tab-btn px-4 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-[#1E3A2F] text-[#1E3A2F] whitespace-nowrap transition'
+          : 'main-tab-btn px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition';
+      });
+
+      if (tab === 'panel') renderPanel();
+      if (tab === 'despacho') {
+        initDispatchTab();
+        renderActasHistory();
+      }
+      if (tab === 'ingresos') {
+        initIncomingTab();
+        renderIncomingHistory();
+      }
+    }
+
+    // =========================================================
+    // 5. MÓDULO 1: PANEL EN VIVO + MODAL DETALLE + CSV LIBRO GENERAL
+    // =========================================================
+    function renderPanel() {
+      const q = document.getElementById('panel-search').value.trim().toLowerCase();
+      let sumStock = 0, sumRelevo = 0, sumIng = 0, sumDesc = 0;
+
+      const rows = db.articles.map(art => {
+        const st = computeArticleStats(art.id);
+        sumStock += st.stock;
+        sumRelevo += st.relevo;
+        sumIng += st.ingresos;
+        sumDesc += st.descargas;
+        return { art, st };
+      });
+
+      document.getElementById('kpi-stock').textContent = sumStock;
+      document.getElementById('kpi-relevo').textContent = sumRelevo;
+      document.getElementById('kpi-ingresos').textContent = sumIng;
+      document.getElementById('kpi-descargas').textContent = sumDesc;
+
+      // Alerta de Recibos Provisionales pendientes
+      const pending = db.incomingDocs.filter(d => d.estado === 'PENDIENTE');
+      const banner = document.getElementById('pending-receipts-banner');
+      if (pending.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('pending-receipts-text').textContent =
+          `Existen ${pending.length} Recibo(s) Provisional(es) sin PECOSA definitiva (${pending.map(p => p.numero).join(', ')}).`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const filtered = rows.filter(r => !q || r.art.name.toLowerCase().includes(q));
+
+      // Tabla PC/Tablet (SIN SKU NI TALLAS)
+      const tbody = document.getElementById('panel-tbody');
+      tbody.innerHTML = filtered.map(({ art, st }) => {
+        const low = st.stock <= art.minStock;
+        const stockBadge = st.stock <= 0
+          ? 'bg-red-100 text-[#B91C1C] border-red-200'
+          : low
+            ? 'bg-amber-100 text-[#B45309] border-amber-200'
+            : 'bg-emerald-50 text-[#047857] border-emerald-200';
+        return `
+          <tr onclick="openArticleDetail('${art.id}')" class="hover:bg-[#F8FAFC] cursor-pointer transition">
+            <td class="py-3.5 px-4 font-bold text-slate-900 flex items-center gap-2">
+              <span>${art.name}</span>
+              ${low ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-[#B45309] text-[10px] font-extrabold">Stock Bajo</span>' : ''}
+            </td>
+            <td class="py-3.5 px-4 text-right font-semibold text-slate-700">${st.relevo}</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-[#047857]">+${st.ingresos}</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-[#B45309]">-${st.descargas}</td>
+            <td class="py-3.5 px-4 text-right">
+              <span class="inline-block px-3 py-1 rounded-lg border text-xs font-extrabold ${stockBadge}">${st.stock}</span>
+            </td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="5" class="py-8 text-center text-slate-400">No se encontraron artículos.</td></tr>`;
+
+      // Tarjetas Móvil
+      const mWrap = document.getElementById('panel-mobile-cards');
+      mWrap.innerHTML = filtered.map(({ art, st }) => {
+        const low = st.stock <= art.minStock;
+        return `
+          <div onclick="openArticleDetail('${art.id}')" class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 active:bg-slate-100 cursor-pointer">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <h4 class="font-extrabold text-sm text-slate-900">${art.name}</h4>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${low ? 'bg-amber-100 text-[#B45309]' : 'bg-emerald-100 text-[#047857]'}">
+                Stock: ${st.stock}
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center bg-white border border-slate-200 rounded-lg p-2 text-xs">
+              <div><span class="block text-[10px] text-slate-500">Relevo</span><strong>${st.relevo}</strong></div>
+              <div><span class="block text-[10px] text-slate-500">Ingresos</span><strong class="text-[#047857]">+${st.ingresos}</strong></div>
+              <div><span class="block text-[10px] text-slate-500">Descargas</span><strong class="text-[#B45309]">-${st.descargas}</strong></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function goToPendingReceipts() {
+      switchTab('ingresos');
+      document.getElementById('hist-inc-status').value = 'PROVISIONAL';
+      renderIncomingHistory();
+    }
+
+    function openArticleDetail(artId) {
+      const art = db.articles.find(a => a.id === artId);
+      if (!art) return;
+      const st = computeArticleStats(artId);
+
+      document.getElementById('detail-art-title').textContent = art.name;
+      document.getElementById('detail-art-subtitle').textContent =
+        `Saldo Relevo: ${st.relevo}  |  Ingresos: +${st.ingresos}  |  Descargas: -${st.descargas}  |  Stock Actual: ${st.stock}`;
+
+      // Desglose de tallas
+      const sizeBadges = Object.entries(art.sizes || {}).map(([sz, qty]) => `
+        <div class="bg-[#F8FAFC] border border-slate-200 rounded-lg px-3 py-2 text-center">
+          <span class="block text-[11px] font-bold text-slate-500">Talla ${sz}</span>
+          <span class="text-base font-extrabold text-[#1E3A2F]">${qty}</span>
+        </div>
+      `).join('');
+
+      // PECOSAs que sumaron
+      const inList = [];
+      db.incomingDocs.forEach(doc => {
+        doc.items.filter(i => i.artId === artId).forEach(it => {
+          inList.push(`<li class="flex justify-between py-1.5 border-b border-slate-100 text-xs">
+            <span><strong>${doc.numero}</strong> (${doc.fecha}) · Talla ${it.size} [${doc.estado}]</span>
+            <strong class="text-[#047857]">+${it.qty}</strong>
+          </li>`);
+        });
+      });
+
+      // Actas que descargaron
+      const outList = [];
+      db.actas.forEach(acta => {
+        if (acta.estado !== 'VIGENTE') return;
+        acta.items.filter(i => i.artId === artId).forEach(it => {
+          outList.push(`<li class="flex justify-between py-1.5 border-b border-slate-100 text-xs">
+            <span><strong>${acta.id}</strong> (${acta.fechaHora.split(' ')[0]}) → ${acta.unidad} · Talla ${it.size}</span>
+            <strong class="text-[#B45309]">-${it.qty}</strong>
+          </li>`);
+        });
+      });
+
+      document.getElementById('detail-art-body').innerHTML = `
+        <div>
+          <h4 class="text-xs font-extrabold uppercase text-slate-500 mb-2">Desglose Actual por Tallas</h4>
+          <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">${sizeBadges || '<p class="text-xs text-slate-400">Sin tallas registradas</p>'}</div>
+        </div>
+        <div>
+          <h4 class="text-xs font-extrabold uppercase text-[#047857] mb-1">Ingresos (PECOSAs / Recibos Provisionales)</h4>
+          <ul class="bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-1">${inList.join('') || '<li class="py-2 text-xs text-slate-400">Sin ingresos registrados.</li>'}</ul>
+        </div>
+        <div>
+          <h4 class="text-xs font-extrabold uppercase text-[#B45309] mb-1">Descargas (Actas de Entrega Vigentes)</h4>
+          <ul class="bg-[#F8FAFC] border border-slate-200 rounded-xl px-3 py-1">${outList.join('') || '<li class="py-2 text-xs text-slate-400">Sin descargas registradas.</li>'}</ul>
+        </div>
+      `;
+      document.getElementById('article-detail-modal').classList.remove('hidden');
+    }
+
+    function closeArticleDetail() {
+      document.getElementById('article-detail-modal').classList.add('hidden');
+    }
+
+    function exportLibroGeneralCSV() {
+      const lines = [
+        ['"LIBRO GENERAL DE CLASE II - CIA INT 112 (BATALLON LOGISTICO N 112)"'],
+        ['"RESUMEN CONSOLIDADO DE STOCK"'],
+        ['"Articulo"', '"Saldo de Relevo (SINTE)"', '"Ingresos (PECOSA)"', '"Descargas (Actas)"', '"Stock Actual"']
+      ];
+      db.articles.forEach(a => {
+        const st = computeArticleStats(a.id);
+        lines.push([`"${a.name}"`, st.relevo, st.ingresos, st.descargas, st.stock]);
+      });
+
+      lines.push([''], ['"MOVIMIENTOS CRONOLOGICOS (INGRESOS Y DESCARGAS)"']);
+      lines.push(['"Fecha"', '"Tipo"', '"Documento"', '"Unidad / Origen"', '"Detalle"', '"Estado"']);
+
+      db.incomingDocs.forEach(d => {
+        const det = d.items.map(i => `${i.qty}x ${i.name} (T.${i.size})`).join(' | ');
+        lines.push([`"${d.fecha}"`, '"INGRESO"', `"${d.numero}"`, `"${d.entregadoPor}"`, `"${det}"`, `"${d.estado}"`]);
+      });
+      db.actas.forEach(a => {
+        const det = a.items.map(i => `${i.qty}x ${i.name} (T.${i.size})`).join(' | ');
+        lines.push([`"${a.fechaHora}"`, '"DESCARGA"', `"${a.id}"`, `"${a.unidad}"`, `"${det}"`, `"${a.estado}"`]);
+      });
+
+      const csv = '\uFEFF' + lines.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Libro_General_Clase2_CIA_INT_112_${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('Libro General de Clase II exportado en CSV (Excel).', 'success');
+    }
+
+    // =========================================================
+    // 6. MÓDULO 2: DESPACHO, ESCÁNER QR Y ACTAS DE ENTREGA
+    // =========================================================
+    function getNextActaNumber() {
+      return `ACTA-2026-${String(db.actas.length + 1).padStart(3, '0')}`;
+    }
+
+    function initDispatchTab() {
+      document.getElementById('disp-acta').value = getNextActaNumber();
+      if (currentUser && !document.getElementById('disp-entrega').value) {
+        document.getElementById('disp-entrega').value = currentUser.name;
+      }
+      populateManualArticleSelect();
+      renderCart();
+      resizeSignatureCanvas();
+      if (currentUser && currentUser.role !== 'JEFE') {
+        setTimeout(() => document.getElementById('qr-scan-input').focus(), 100);
+      }
+    }
+
+    function toggleOtherUnit() {
+      const val = document.getElementById('disp-unidad').value;
+      const other = document.getElementById('disp-unidad-otra');
+      other.classList.toggle('hidden', val !== 'OTRA');
+      other.required = (val === 'OTRA');
+    }
+
+    function populateManualArticleSelect() {
+      const sel = document.getElementById('manual-art-select');
+      sel.innerHTML = db.articles.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+      updateManualSizes();
+    }
+
+    function updateManualSizes() {
+      const artId = document.getElementById('manual-art-select').value;
+      const art = db.articles.find(a => a.id === artId);
+      const sel = document.getElementById('manual-size-select');
+      if (!art) return;
+      const entries = Object.entries(art.sizes || {});
+      sel.innerHTML = entries.map(([sz, qty]) => `<option value="${sz}">Talla ${sz} (Disp: ${qty})</option>`).join('');
+    }
+
+    function showScanAlert(msg, isError = false) {
+      const box = document.getElementById('scan-alert-box');
+      box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-[#047857]', 'bg-red-50', 'border-red-300', 'text-[#B91C1C]');
+      if (isError) {
+        box.classList.add('bg-red-50', 'border-red-300', 'text-[#B91C1C]');
+        box.innerHTML = `<span>⛔</span><span>${msg}</span>`;
+      } else {
+        box.classList.add('bg-emerald-50', 'border-emerald-300', 'text-[#047857]');
+        box.innerHTML = `<span>✔</span><span>${msg}</span>`;
+      }
+    }
+
+    function handleQrScan(e) {
+      e.preventDefault();
+      const inp = document.getElementById('qr-scan-input');
+      const code = inp.value.trim().toUpperCase();
+      inp.value = '';
+      if (code) processQrCode(code);
+      inp.focus();
+    }
+
+    function processQrCode(rawCode) {
+      const code = rawCode.trim().toUpperCase();
+
+      // 1. Verificar códigos SERIALIZADOS
+      for (const art of db.articles) {
+        if (art.serials && art.serials[code]) {
+          const info = art.serials[code];
+          if (info.status === 'ENTREGADO') {
+            playBeep('err');
+            showScanAlert(`BLOQUEADO: El código serializado ${code} ya fue entregado en ${info.acta} (${info.unidad}).`, true);
+            return;
+          }
+          if (cart.some(c => c.code === code)) {
+            playBeep('err');
+            showScanAlert(`DUPLICADO: El código ${code} ya está escaneado en esta Acta.`, true);
+            return;
+          }
+          cart.push({ artId: art.id, name: art.name, size: info.size || 'M', qty: 1, code, serialized: true });
+          playBeep('ok');
+          showScanAlert(`Escaneado serializado: ${art.name} Talla ${info.size || 'M'} (${code})`, false);
+          renderCart();
+          return;
+        }
+      }
+
+      // 2. Verificar códigos de LOTE (C2 + CODE + SIZE + LOT)
+      for (const art of db.articles) {
+        if (code.startsWith('C2' + art.code)) {
+          const rest = code.slice(('C2' + art.code).length);
+          const lotIdx = rest.indexOf('L');
+          const rawSize = lotIdx > 0 ? rest.slice(0, lotIdx) : 'UNICA';
+          const matchedSize = Object.keys(art.sizes).find(s => s.startsWith(rawSize)) || Object.keys(art.sizes)[0] || 'UNICA';
+
+          const available = (art.sizes[matchedSize] || 0) - cart.filter(c => c.artId === art.id && c.size === matchedSize).reduce((s, c) => s + c.qty, 0);
+          if (available <= 0) {
+            playBeep('err');
+            showScanAlert(`SIN STOCK: No hay unidades disponibles de ${art.name} Talla ${matchedSize}.`, true);
+            return;
+          }
+
+          const existing = cart.find(c => !c.serialized && c.artId === art.id && c.size === matchedSize);
+          if (existing) {
+            existing.qty += 1;
+          } else {
+            cart.push({ artId: art.id, name: art.name, size: matchedSize, qty: 1, code, serialized: false });
+          }
+          playBeep('ok');
+          showScanAlert(`Agregado: ${art.name} Talla ${matchedSize} (Restante: ${available - 1})`, false);
+          renderCart();
+          return;
+        }
+      }
+
+      playBeep('err');
+      showScanAlert(`CÓDIGO NO RECONOCIDO: "${code}" no pertenece al catálogo de Clase II.`, true);
+    }
+
+    function addManualToCart() {
+      const artId = document.getElementById('manual-art-select').value;
+      const size = document.getElementById('manual-size-select').value;
+      const qty = parseInt(document.getElementById('manual-qty-input').value, 10) || 1;
+      const art = db.articles.find(a => a.id === artId);
+      if (!art) return;
+
+      const inCart = cart.filter(c => c.artId === artId && c.size === size).reduce((s, c) => s + c.qty, 0);
+      const avail = (art.sizes[size] || 0) - inCart;
+      if (qty > avail) {
+        playBeep('err');
+        showScanAlert(`Stock insuficiente para ${art.name} Talla ${size}. Disponible: ${avail}.`, true);
+        return;
+      }
+
+      const existing = cart.find(c => !c.serialized && c.artId === artId && c.size === size);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        cart.push({ artId, name: art.name, size, qty, code: `C2${art.code}${size}L01`, serialized: false });
+      }
+      playBeep('ok');
+      showScanAlert(`Agregado por bulto: ${qty}x ${art.name} Talla ${size}.`, false);
+      renderCart();
+    }
+
+    function renderCart() {
+      const tbody = document.getElementById('cart-tbody');
+      const total = cart.reduce((s, c) => s + c.qty, 0);
+      document.getElementById('cart-total-units').textContent = total;
+
+      if (cart.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400 text-xs">Escanee prendas con la lectora QR o agregue un bulto cerrado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = cart.map((c, idx) => `
+        <tr>
+          <td class="py-2 px-3 font-mono text-[11px] font-bold text-slate-700">
+            ${c.code}<span class="block text-[10px] text-slate-500 font-sans">Talla: ${c.size}</span>
+          </td>
+          <td class="py-2 px-3 font-semibold text-slate-900">${c.name}</td>
+          <td class="py-2 px-3 text-center">
+            ${c.serialized
+              ? `<span class="font-extrabold text-[#1E3A2F]">1</span>`
+              : `<input type="number" min="1" value="${c.qty}" onchange="updateCartQty(${idx}, this.value)" class="w-16 px-2 py-1 rounded border border-slate-300 text-center font-extrabold text-[#1E3A2F]" />`
+            }
+          </td>
+          <td class="py-2 px-3 text-right">
+            <button type="button" onclick="removeCartItem(${idx})" class="text-xs font-bold text-[#B91C1C] hover:underline">Quitar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateCartQty(idx, val) {
+      const q = Math.max(1, parseInt(val, 10) || 1);
+      const item = cart[idx];
+      const art = db.articles.find(a => a.id === item.artId);
+      const maxAvail = art ? (art.sizes[item.size] || 0) : q;
+      if (q > maxAvail) {
+        showToast(`Solo hay ${maxAvail} unidades disponibles en talla ${item.size}.`, 'warning');
+        item.qty = maxAvail;
+      } else {
+        item.qty = q;
+      }
+      renderCart();
+    }
+
+    function removeCartItem(idx) {
+      cart.splice(idx, 1);
+      renderCart();
+    }
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function getNowStr() {
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function confirmDispatch(e) {
+      e.preventDefault();
+      if (cart.length === 0) {
+        playBeep('err');
+        showToast('Agregue al menos una prenda antes de emitir el Acta.', 'error');
+        return;
+      }
+
+      const selUnit = document.getElementById('disp-unidad').value;
+      const unidad = selUnit === 'OTRA' ? document.getElementById('disp-unidad-otra').value.trim().toUpperCase() : selUnit;
+      const actaId = document.getElementById('disp-acta').value.trim().toUpperCase();
+      const cuadro = document.getElementById('disp-cuadro').value.trim().toUpperCase();
+      const entrega = document.getElementById('disp-entrega').value.trim();
+      const recepciona = document.getElementById('disp-recepciona').value.trim();
+      const now = getNowStr();
+      const firma = getSignatureDataUrl();
+
+      // Descontar tallas y marcar serializados
+      cart.forEach(c => {
+        const art = db.articles.find(a => a.id === c.artId);
+        if (art) {
+          art.sizes[c.size] = Math.max(0, (art.sizes[c.size] || 0) - c.qty);
+          if (c.serialized && art.serials && art.serials[c.code]) {
+            art.serials[c.code] = { status: 'ENTREGADO', acta: actaId, unidad, size: c.size };
+          }
+        }
+      });
+
+      db.actas.unshift({
+        id: actaId,
+        fechaHora: now,
+        unidad,
+        cuadro,
+        entrega,
+        recepciona,
+        estado: 'VIGENTE',
+        motivoAnulacion: '',
+        firma,
+        items: JSON.parse(JSON.stringify(cart))
+      });
+
+      saveDB();
+      cart = [];
+      document.getElementById('dispatch-form').reset();
+      document.getElementById('disp-unidad-otra').classList.add('hidden');
+      clearSignature();
+      initDispatchTab();
+      renderActasHistory();
+      playBeep('ok');
+      showToast(`Acta ${actaId} emitida correctamente a ${unidad}.`, 'success');
+      openActaModal(actaId);
+    }
+
+    function renderActasHistory() {
+      const unitFilter = document.getElementById('hist-acta-unit-filter').value;
+      const q = document.getElementById('hist-acta-search').value.trim().toLowerCase();
+
+      const list = db.actas.filter(a => {
+        if (unitFilter !== 'TODAS' && a.unidad !== unitFilter) return false;
+        if (q && !(a.id.toLowerCase().includes(q) || a.fechaHora.toLowerCase().includes(q) || a.cuadro.toLowerCase().includes(q) || a.unidad.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const isAdmin = currentUser && currentUser.role === 'ADMIN';
+
+      // Tabla PC/Tablet
+      document.getElementById('actas-tbody').innerHTML = list.map(a => {
+        const totalQty = a.items.reduce((s, i) => s + i.qty, 0);
+        const isVoid = a.estado === 'ANULADA';
+        return `
+          <tr class="${isVoid ? 'bg-red-50/40' : 'hover:bg-[#F8FAFC]'}">
+            <td class="py-3 px-4 font-mono text-xs whitespace-nowrap">
+              <strong class="block text-slate-900">${a.id}</strong>
+              <span class="text-slate-500">${a.fechaHora}</span>
+            </td>
+            <td class="py-3 px-4 font-extrabold text-[#1E3A2F] text-xs">${a.unidad}</td>
+            <td class="py-3 px-4 font-mono text-xs text-slate-700">${a.cuadro}</td>
+            <td class="py-3 px-4 text-center font-extrabold text-slate-800">${totalQty}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">
+              <span class="block"><strong>Ent:</strong> ${a.entrega}</span>
+              <span class="block"><strong>Rec:</strong> ${a.recepciona}</span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${isVoid ? 'bg-red-100 text-[#B91C1C]' : 'bg-emerald-100 text-[#047857]'}">${a.estado}</span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="openActaModal('${a.id}')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Ver / Imprimir</button>
+              ${(!isVoid && isAdmin) ? `<button type="button" onclick="openVoidActaModal('${a.id}')" class="px-2.5 py-1 rounded bg-red-50 hover:bg-red-100 text-[#B91C1C] border border-red-200 text-xs font-bold">Anular</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">No hay actas registradas.</td></tr>`;
+
+      // Tarjetas Móvil
+      document.getElementById('actas-mobile-cards').innerHTML = list.map(a => {
+        const totalQty = a.items.reduce((s, i) => s + i.qty, 0);
+        const isVoid = a.estado === 'ANULADA';
+        return `
+          <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-2">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="font-mono font-extrabold text-xs text-slate-900">${a.id}</span>
+                <span class="block text-sm font-extrabold text-[#1E3A2F]">${a.unidad}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${isVoid ? 'bg-red-100 text-[#B91C1C]' : 'bg-emerald-100 text-[#047857]'}">${a.estado}</span>
+            </div>
+            <p class="text-xs text-slate-600">${a.fechaHora} · Cuadro: ${a.cuadro} · <strong>${totalQty} unid.</strong></p>
+            <div class="flex gap-2 pt-1">
+              <button type="button" onclick="openActaModal('${a.id}')" class="flex-1 py-2 rounded-lg bg-[#1E3A2F] text-white text-xs font-bold">Ver / Imprimir</button>
+              ${(!isVoid && isAdmin) ? `<button type="button" onclick="openVoidActaModal('${a.id}')" class="px-3 py-2 rounded-lg bg-red-50 text-[#B91C1C] border border-red-200 text-xs font-bold">Anular</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Modal Acta Oficial
+    function openActaModal(actaId) {
+      const a = db.actas.find(x => x.id === actaId);
+      if (!a) return;
+      const total = a.items.reduce((s, i) => s + i.qty, 0);
+
+      document.getElementById('printable-acta').innerHTML = `
+        <div class="border-b-2 border-[#1E3A2F] pb-4 mb-4 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">II División de Ejército · Batallón Logístico N° 112</p>
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#1E3A2F]">CLASE II - CIA INT 112 · ACTA DE ENTREGA</h2>
+          </div>
+          <div class="text-right">
+            <p class="font-mono font-extrabold text-sm">${a.id}</p>
+            <p class="text-xs text-slate-500">${a.fechaHora}</p>
+          </div>
+        </div>
+        ${a.estado === 'ANULADA' ? `<div class="mb-4 p-2.5 rounded bg-red-50 border border-red-300 text-[#B91C1C] text-xs font-extrabold text-center">ACTA ANULADA — Motivo: ${a.motivoAnulacion}</div>` : ''}
+        <div class="grid grid-cols-2 gap-3 bg-[#F8FAFC] border border-slate-200 rounded-lg p-3 mb-5 text-xs">
+          <div><span class="text-slate-500">Unidad Receptora:</span><strong class="block text-sm text-[#1E3A2F]">${a.unidad}</strong></div>
+          <div><span class="text-slate-500">Cuadro de Distribución SELOG-G4:</span><strong class="block font-mono text-slate-900">${a.cuadro}</strong></div>
+          <div><span class="text-slate-500">Entregado por (Almacén):</span><strong class="block text-slate-900">${a.entrega}</strong></div>
+          <div><span class="text-slate-500">Recepcionado por (Unidad):</span><strong class="block text-slate-900">${a.recepciona}</strong></div>
+        </div>
+        <table class="w-full text-left border-collapse mb-6 text-xs">
+          <thead>
+            <tr class="bg-slate-100 border-y border-slate-300 uppercase text-slate-700">
+              <th class="py-2 px-2">#</th>
+              <th class="py-2 px-2">Artículo / Prenda</th>
+              <th class="py-2 px-2 text-center">Talla</th>
+              <th class="py-2 px-2 font-mono">Código Ref.</th>
+              <th class="py-2 px-2 text-right">Cantidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${a.items.map((it, i) => `
+              <tr class="border-b border-slate-200">
+                <td class="py-2 px-2">${i + 1}</td>
+                <td class="py-2 px-2 font-semibold">${it.name}</td>
+                <td class="py-2 px-2 text-center font-bold">${it.size}</td>
+                <td class="py-2 px-2 font-mono text-[11px]">${it.code}</td>
+                <td class="py-2 px-2 text-right font-extrabold">${it.qty}</td>
+              </tr>
+            `).join('')}
+            <tr class="bg-[#F8FAFC] font-extrabold">
+              <td colspan="4" class="py-2 px-2 text-right">TOTAL PRENDAS ENTREGADAS:</td>
+              <td class="py-2 px-2 text-right text-[#1E3A2F]">${total}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="grid grid-cols-2 gap-8 pt-6 text-center text-xs">
+          <div>
+            <div class="h-16 flex items-end justify-center border-b border-slate-400 mb-1">
+              <span class="text-slate-400 italic pb-1">${a.entrega}</span>
+            </div>
+            <p class="font-extrabold">ENTREGUÉ CONFORME</p>
+            <p class="text-[11px] text-slate-500">Almacén Clase II · CIA INT 112</p>
+          </div>
+          <div>
+            <div class="h-16 flex items-center justify-center border-b border-slate-400 mb-1">
+              ${a.firma ? `<img src="${a.firma}" alt="Firma" class="max-h-14 object-contain" />` : '<span class="text-slate-300 text-[11px]">Firma física / sello</span>'}
+            </div>
+            <p class="font-extrabold">RECIBÍ CONFORME</p>
+            <p class="text-[11px] text-slate-500">${a.recepciona} · ${a.unidad}</p>
+          </div>
+        </div>
+      `;
+      document.getElementById('acta-modal').classList.remove('hidden');
+    }
+    function closeActaModal() { document.getElementById('acta-modal').classList.add('hidden'); }
+    function printActa() {
+      document.body.classList.remove('print-qr');
+      document.body.classList.add('print-acta');
+      window.print();
+      document.body.classList.remove('print-acta');
+    }
+
+    // Anular Acta (Admin)
+    function openVoidActaModal(actaId) {
+      document.getElementById('void-acta-id').value = actaId;
+      document.getElementById('void-acta-reason').value = '';
+      document.getElementById('void-acta-modal').classList.remove('hidden');
+    }
+    function closeVoidActaModal() { document.getElementById('void-acta-modal').classList.add('hidden'); }
+    function confirmVoidActa(e) {
+      e.preventDefault();
+      const id = document.getElementById('void-acta-id').value;
+      const reason = document.getElementById('void-acta-reason').value.trim();
+      const acta = db.actas.find(a => a.id === id);
+      if (!acta || acta.estado === 'ANULADA') return;
+
+      acta.items.forEach(it => {
+        const art = db.articles.find(a => a.id === it.artId);
+        if (art) {
+          art.sizes[it.size] = (art.sizes[it.size] || 0) + it.qty;
+          if (art.serials && art.serials[it.code]) {
+            art.serials[it.code] = { status: 'DISPONIBLE', size: it.size };
+          }
+        }
+      });
+      acta.estado = 'ANULADA';
+      acta.motivoAnulacion = reason;
+      saveDB();
+      closeVoidActaModal();
+      renderActasHistory();
+      showToast(`Acta ${id} anulada. Cantidades devueltas al Stock Actual.`, 'warning');
+    }
+
+    // =========================================================
+    // 7. MÓDULO 3: INGRESOS (PECOSA / RECIBO) Y PLANCHAS QR
+    // =========================================================
+    function initIncomingTab() {
+      document.getElementById('inc-fecha').value = new Date().toISOString().split('T')[0];
+      if (currentUser && !document.getElementById('inc-recibido-por').value) {
+        document.getElementById('inc-recibido-por').value = currentUser.name;
+      }
+      const container = document.getElementById('incoming-rows-container');
+      if (container.children.length === 0) addIncomingRow();
+    }
+
+    function addIncomingRow() {
+      const container = document.getElementById('incoming-rows-container');
+      const row = document.createElement('div');
+      row.className = 'inc-item-row grid grid-cols-12 gap-2 items-center bg-[#F8FAFC] p-2 rounded-lg border border-slate-200';
+      row.innerHTML = `
+        <select class="inc-row-art col-span-12 sm:col-span-5 px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-semibold">
+          ${db.articles.map(a => `<option value="${a.id}">${a.name}</option>`).join('')}
+        </select>
+        <input type="text" value="M" placeholder="Talla" class="inc-row-size col-span-4 sm:col-span-2 px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold uppercase text-center" />
+        <input type="number" min="1" value="50" class="inc-row-qty col-span-4 sm:col-span-2 px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-center" />
+        <select class="inc-row-ctrl col-span-3 sm:col-span-2 px-2 py-2 rounded-lg bg-white border border-slate-300 text-[11px] font-bold">
+          <option value="LOTE">Por Lote</option>
+          <option value="SERIALIZADO">Serializado</option>
+        </select>
+        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-[#B91C1C] font-extrabold text-sm hover:bg-red-50 rounded py-1">✕</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function registerIncoming(e) {
+      e.preventDefault();
+      const rows = Array.from(document.querySelectorAll('.inc-item-row'));
+      if (rows.length === 0) {
+        showToast('Agregue al menos una prenda al internamiento.', 'error');
+        return;
+      }
+
+      const tipo = document.getElementById('inc-tipo').value;
+      const numero = document.getElementById('inc-numero').value.trim().toUpperCase();
+      const fecha = document.getElementById('inc-fecha').value;
+      const entregadoPor = document.getElementById('inc-entregado-por').value.trim();
+      const recibidoPor = document.getElementById('inc-recibido-por').value.trim();
+
+      db.lotCounter += 1;
+      const lote = `L${String(db.lotCounter).padStart(2, '0')}`;
+      const items = [];
+
+      rows.forEach(r => {
+        const artId = r.querySelector('.inc-row-art').value;
+        const size = (r.querySelector('.inc-row-size').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')) || 'UNICA';
+        const qty = Math.max(1, parseInt(r.querySelector('.inc-row-qty').value, 10) || 1);
+        const control = r.querySelector('.inc-row-ctrl').value;
+        const art = db.articles.find(a => a.id === artId);
+        if (!art) return;
+
+        const qrBase = `C2${art.code}${size}${lote}`;
+        art.sizes[size] = (art.sizes[size] || 0) + qty;
+
+        if (control === 'SERIALIZADO') {
+          if (!art.serials) art.serials = {};
+          const existingCount = Object.keys(art.serials).length;
+          for (let i = 1; i <= Math.min(qty, 20); i++) {
+            const sCode = `${qrBase}${String(existingCount + i).padStart(4, '0')}`;
+            art.serials[sCode] = { status: 'DISPONIBLE', size };
+          }
+        }
+        items.push({ artId, name: art.name, size, qty, control, qrBase });
+      });
+
+      const docId = `DOC-${Date.now()}`;
+      db.incomingDocs.unshift({
+        id: docId,
+        tipo,
+        estado: tipo === 'PECOSA' ? 'PECOSA' : 'PENDIENTE',
+        numero,
+        fecha,
+        lote,
+        entregadoPor,
+        recibidoPor,
+        items
+      });
+
+      saveDB();
+      document.getElementById('incoming-form').reset();
+      document.getElementById('incoming-rows-container').innerHTML = '';
+      initIncomingTab();
+      renderIncomingHistory();
+      showToast(`Internamiento ${numero} registrado (Lote ${lote}).`, 'success');
+      openQrModal(docId);
+    }
+
+    function renderIncomingHistory() {
+      const statusF = document.getElementById('hist-inc-status').value;
+      const monthF = document.getElementById('hist-inc-month').value;
+      const q = document.getElementById('hist-inc-search').value.trim().toLowerCase();
+      const isAdmin = currentUser && currentUser.role === 'ADMIN';
+
+      const list = db.incomingDocs.filter(d => {
+        if (statusF === 'PECOSA' && d.estado !== 'PECOSA') return false;
+        if (statusF === 'PROVISIONAL' && d.estado !== 'PENDIENTE') return false;
+        if (monthF && !d.fecha.startsWith(monthF)) return false;
+        if (q) {
+          const text = (d.numero + ' ' + d.entregadoPor + ' ' + d.items.map(i => i.name).join(' ')).toLowerCase();
+          if (!text.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // Tabla PC/Tablet
+      document.getElementById('incoming-tbody').innerHTML = list.map(d => {
+        const isPend = d.estado === 'PENDIENTE';
+        const badge = isPend
+          ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-[#B45309] text-[10px] font-extrabold">Recibo Provisional · Pendiente</span>`
+          : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-[#047857] text-[10px] font-extrabold">PECOSA</span>`;
+        const summary = d.items.map(i => `<strong>${i.qty}x</strong> ${i.name} (T.${i.size})`).join(', ');
+        return `
+          <tr class="${isPend ? 'bg-amber-50/40' : 'hover:bg-[#F8FAFC]'}">
+            <td class="py-3 px-4 font-mono text-xs whitespace-nowrap">
+              <strong class="block text-slate-900">${d.numero}</strong>
+              <span class="text-slate-500">${d.fecha}</span>
+            </td>
+            <td class="py-3 px-4">${badge}</td>
+            <td class="py-3 px-4 text-xs text-slate-700 max-w-sm">${summary}</td>
+            <td class="py-3 px-4 font-mono text-xs font-extrabold text-[#1E3A2F]">${d.lote}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">
+              <span class="block"><strong>Ent:</strong> ${d.entregadoPor}</span>
+              <span class="block"><strong>Rec:</strong> ${d.recibidoPor}</span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              ${(isPend && isAdmin) ? `<button type="button" onclick="openRegularizeModal('${d.id}')" class="px-2.5 py-1.5 rounded bg-[#B45309] hover:bg-amber-800 text-white text-xs font-bold">Regularizar con PECOSA</button>` : ''}
+              <button type="button" onclick="openQrModal('${d.id}')" class="px-2.5 py-1.5 rounded bg-[#1E3A2F] hover:bg-[#142920] text-white text-xs font-bold">Planchas QR</button>
+            </td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">No hay internamientos con ese filtro.</td></tr>`;
+
+      // Tarjetas Móvil
+      document.getElementById('incoming-mobile-cards').innerHTML = list.map(d => {
+        const isPend = d.estado === 'PENDIENTE';
+        const summary = d.items.map(i => `${i.qty}x ${i.name} (T.${i.size})`).join(', ');
+        return `
+          <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="font-mono font-extrabold text-xs text-slate-900">${d.numero}</span>
+                <span class="block text-[11px] text-slate-500">${d.fecha} · Lote ${d.lote}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${isPend ? 'bg-amber-100 text-[#B45309]' : 'bg-emerald-100 text-[#047857]'}">${isPend ? 'Pendiente' : 'PECOSA'}</span>
+            </div>
+            <p class="text-xs text-slate-700">${summary}</p>
+            <div class="flex gap-2 pt-1">
+              ${(isPend && isAdmin) ? `<button type="button" onclick="openRegularizeModal('${d.id}')" class="flex-1 py-2 rounded-lg bg-[#B45309] text-white text-xs font-bold">Regularizar</button>` : ''}
+              <button type="button" onclick="openQrModal('${d.id}')" class="flex-1 py-2 rounded-lg bg-[#1E3A2F] text-white text-xs font-bold">Planchas QR</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Regularizar Recibo Provisional (SIN SUMAR DE NUEVO)
+    function openRegularizeModal(docId) {
+      document.getElementById('reg-doc-id').value = docId;
+      document.getElementById('reg-pecosa-num').value = '';
+      document.getElementById('reg-pecosa-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('regularize-modal').classList.remove('hidden');
+    }
+    function closeRegularizeModal() { document.getElementById('regularize-modal').classList.add('hidden'); }
+    function confirmRegularize(e) {
+      e.preventDefault();
+      const id = document.getElementById('reg-doc-id').value;
+      const num = document.getElementById('reg-pecosa-num').value.trim().toUpperCase();
+      const date = document.getElementById('reg-pecosa-date').value;
+      const doc = db.incomingDocs.find(d => d.id === id);
+      if (!doc) return;
+
+      doc.numero = `${num} (Reg. ${doc.numero})`;
+      doc.fecha = date;
+      doc.estado = 'PECOSA';
+      doc.tipo = 'PECOSA';
+      saveDB();
+      closeRegularizeModal();
+      renderIncomingHistory();
+      showToast(`Documento regularizado con ${num} sin duplicar stock.`, 'success');
+    }
+
+    // Generador de Planchas QR por PECOSA
+    function openQrModal(docId) {
+      const doc = db.incomingDocs.find(d => d.id === docId);
+      if (!doc) return;
+      document.getElementById('qr-modal-title').textContent = `Planchas de Stickers QR · ${doc.numero} (Lote ${doc.lote})`;
+      const sheet = document.getElementById('printable-qr-sheet');
+      sheet.innerHTML = '';
+
+      doc.items.forEach((it, groupIdx) => {
+        const section = document.createElement('div');
+        section.className = 'space-y-2';
+        section.innerHTML = `
+          <div class="border-b border-slate-300 pb-1 flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-[#1E3A2F] uppercase">${it.name} · Talla ${it.size} (${it.qty} unid. · ${it.control})</h4>
+            <span class="font-mono text-[11px] font-bold text-slate-500">${doc.numero}</span>
+          </div>
+          <div id="qr-group-${groupIdx}" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        `;
+        sheet.appendChild(section);
+
+        const grid = document.getElementById(`qr-group-${groupIdx}`);
+        const count = it.control === 'SERIALIZADO' ? Math.min(it.qty, 8) : 4;
+        for (let i = 1; i <= count; i++) {
+          const code = it.control === 'SERIALIZADO' ? `${it.qrBase}${String(i).padStart(4, '0')}` : it.qrBase;
+          const card = document.createElement('div');
+          card.className = 'qr-sticker-card border border-dashed border-slate-400 rounded-lg p-2.5 flex flex-col items-center text-center bg-white';
+          const boxId = `qr-c-${groupIdx}-${i}`;
+          card.innerHTML = `
+            <div id="${boxId}" class="mb-1.5"></div>
+            <p class="font-mono text-[10px] font-extrabold text-slate-900">${code}</p>
+            <p class="text-[10px] font-bold text-slate-700 leading-tight">${it.name}</p>
+            <p class="text-[9px] text-slate-500">T.${it.size} · ${doc.lote} · ${doc.numero}</p>
+          `;
+          grid.appendChild(card);
+
+          new QRCode(document.getElementById(boxId), {
+            text: code,
+            width: 76,
+            height: 76,
+            colorDark: '#000000',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
+      });
+
+      document.getElementById('qr-modal').classList.remove('hidden');
+    }
+    function closeQrModal() { document.getElementById('qr-modal').classList.add('hidden'); }
+    function printQrSheet() {
+      document.body.classList.remove('print-acta');
+      document.body.classList.add('print-qr');
+      window.print();
+      document.body.classList.remove('print-qr');
+    }
+
+    // =========================================================
+    // 8. FIRMA DIGITAL TÁCTIL
+    // =========================================================
+    let sigDrawing = false, sigHasInk = false;
+    const sigCanvas = document.getElementById('signature-pad');
+    const sigCtx = sigCanvas.getContext('2d');
+
+    function resizeSignatureCanvas() {
+      const rect = sigCanvas.getBoundingClientRect();
+      if (!rect.width) return;
+      sigCanvas.width = rect.width;
+      sigCanvas.height = rect.height;
+      sigCtx.lineWidth = 2;
+      sigCtx.lineCap = 'round';
+      sigCtx.strokeStyle = '#0F172A';
+    }
+    function getSigPos(e) {
+      const r = sigCanvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: cx - r.left, y: cy - r.top };
+    }
+    function startSig(e) {
+      e.preventDefault();
+      sigDrawing = true;
+      sigHasInk = true;
+      const p = getSigPos(e);
+      sigCtx.beginPath();
+      sigCtx.moveTo(p.x, p.y);
+    }
+    function moveSig(e) {
+      if (!sigDrawing) return;
+      e.preventDefault();
+      const p = getSigPos(e);
+      sigCtx.lineTo(p.x, p.y);
+      sigCtx.stroke();
+    }
+    function endSig() { sigDrawing = false; }
+    sigCanvas.addEventListener('mousedown', startSig);
+    sigCanvas.addEventListener('mousemove', moveSig);
+    window.addEventListener('mouseup', endSig);
+    sigCanvas.addEventListener('touchstart', startSig, { passive: false });
+    sigCanvas.addEventListener('touchmove', moveSig, { passive: false });
+    window.addEventListener('touchend', endSig);
+
+    function clearSignature() {
+      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      sigHasInk = false;
+    }
+    function getSignatureDataUrl() {
+      return sigHasInk ? sigCanvas.toDataURL('image/png') : '';
+    }
+
+    // =========================================================
+    // 9. RESTAURAR DEMO Y RELOJ EN VIVO
+    // =========================================================
+    function openResetModal() { document.getElementById('reset-modal').classList.remove('hidden'); }
+    function closeResetModal() { document.getElementById('reset-modal').classList.add('hidden'); }
+    function resetDemoData() {
+      db = buildInitialDB();
+      saveDB();
+      cart = [];
+      closeResetModal();
+      switchTab(currentTab);
+      showToast('Datos de ejemplo restaurados correctamente.', 'info');
+    }
+
+    setInterval(() => {
+      const el = document.getElementById('live-clock');
+      if (el) el.textContent = getNowStr();
+    }, 1000);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDB();
+      setViewMode('auto');
+    });
+    window.addEventListener('resize', () => {
+      applyEffectiveLayout();
+      if (currentTab === 'despacho') resizeSignatureCanvas();
+    });
+  </script>
+</body>
+</html>
